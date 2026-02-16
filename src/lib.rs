@@ -1,9 +1,9 @@
+use axum::extract::State;
+use axum::routing::post;
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
 use std::ops::Deref;
 use std::sync::Arc;
-use axum::extract::State;
-use axum::{Json, Router};
-use axum::routing::post;
-use serde::{Deserialize, Serialize};
 
 pub mod volume;
 
@@ -15,7 +15,7 @@ pub struct Manifest {
 
 async fn activate(s: State<Arc<Vec<String>>>) -> Json<Manifest> {
     Json(Manifest {
-        implements: s.0.deref().clone()
+        implements: s.0.deref().clone(),
     })
 }
 

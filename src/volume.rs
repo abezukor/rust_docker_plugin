@@ -1,14 +1,14 @@
 use anyhow::Result;
-use std::sync::Arc;
-use std::future::Future;
 use axum::extract::State;
-use axum::{Json, Router};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
-use serde::{Deserialize, Serialize};
+use axum::{Json, Router};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::future::Future;
+use std::sync::Arc;
 
 pub const IMPLEMENTS_VOLUME: &str = "VolumeDriver";
 
@@ -47,13 +47,11 @@ pub struct UnmountRequest {
     pub id: String,
 }
 
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct PathRequest {
     pub name: String,
 }
-
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -106,13 +104,16 @@ pub trait Driver: Send + Sync + 'static {
 
     fn create(&self, req: CreateRequest<Self::Opts>) -> impl Future<Output = Result<()>> + Send;
     fn list(&self) -> impl Future<Output = Result<ListResponse<Self::Status>>> + Send;
-    fn get(&self, req: GetRequest) -> impl Future<Output = Result<GetResponse<Self::Status>>> + Send;
+    fn get(
+        &self,
+        req: GetRequest,
+    ) -> impl Future<Output = Result<GetResponse<Self::Status>>> + Send;
     fn remove(&self, req: RemoveRequest) -> impl Future<Output = Result<()>> + Send;
     fn path(&self, req: PathRequest) -> impl Future<Output = Result<PathResponse>> + Send;
     fn mount(&self, req: MountRequest) -> impl Future<Output = Result<MountResponse>> + Send;
     fn unmount(&self, req: UnmountRequest) -> impl Future<Output = Result<()>> + Send;
 
-    fn capabilities(&self) ->  impl Future<Output = CapabilitiesResponse> + Send;
+    fn capabilities(&self) -> impl Future<Output = CapabilitiesResponse> + Send;
 }
 
 // Make our own error that wraps `anyhow::Error`.
@@ -121,31 +122,36 @@ pub struct DriverError(anyhow::Error);
 // This enables using `?` on functions that return `Result<_, anyhow::Error>` to turn them into
 // `Result<_, AppError>`. That way you don't need to do that manually.
 impl<E> From<E> for DriverError
-    where
-        E: Into<anyhow::Error>,
+where
+    E: Into<anyhow::Error>,
 {
     fn from(err: E) -> Self {
         Self(err.into())
     }
 }
 
-
 // Tell axum how to convert `DriverError` into a response.
 impl IntoResponse for DriverError {
     fn into_response(self) -> Response {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"Err":format!("Something went wrong: {}", self.0)}))
+            Json(json!({"Err":format!("Something went wrong: {}", self.0)})),
         )
             .into_response()
     }
 }
 
-async fn create<D: Driver>(d: State<Arc<D>>, req: Json<CreateRequest<D::Opts>>) -> Result<(), DriverError> {
+async fn create<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<CreateRequest<D::Opts>>,
+) -> Result<(), DriverError> {
     Ok(d.create(req.0).await?)
 }
 
-async fn get<D: Driver>(d: State<Arc<D>>, req: Json<GetRequest>) -> Result<Json<GetResponse<D::Status>>, DriverError> {
+async fn get<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<GetRequest>,
+) -> Result<Json<GetResponse<D::Status>>, DriverError> {
     Ok(Json(d.get(req.0).await?))
 }
 
@@ -157,20 +163,30 @@ async fn remove<D: Driver>(d: State<Arc<D>>, req: Json<RemoveRequest>) -> Result
     Ok(d.remove(req.0).await?)
 }
 
-
-async fn path<D: Driver>(d: State<Arc<D>>, req: Json<PathRequest>) -> Result<Json<PathResponse>, DriverError> {
+async fn path<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<PathRequest>,
+) -> Result<Json<PathResponse>, DriverError> {
     Ok(Json(d.path(req.0).await?))
 }
 
-async fn mount<D: Driver>(d: State<Arc<D>>, req: Json<MountRequest>) -> Result<Json<MountResponse>, DriverError> {
+async fn mount<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<MountRequest>,
+) -> Result<Json<MountResponse>, DriverError> {
     Ok(Json(d.mount(req.0).await?))
 }
 
-async fn unmount<D: Driver>(d: State<Arc<D>>, req: Json<UnmountRequest>) -> Result<(), DriverError> {
+async fn unmount<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<UnmountRequest>,
+) -> Result<(), DriverError> {
     Ok(d.unmount(req.0).await?)
 }
 
-async fn capabilities<D: Driver>(d: State<Arc<D>>) -> Result<Json<CapabilitiesResponse>, DriverError> {
+async fn capabilities<D: Driver>(
+    d: State<Arc<D>>,
+) -> Result<Json<CapabilitiesResponse>, DriverError> {
     Ok(Json(d.capabilities().await))
 }
 
