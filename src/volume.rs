@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::future::Future;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 pub const IMPLEMENTS_VOLUME: &str = "VolumeDriver";
@@ -93,8 +94,8 @@ pub struct ListResponse<Status> {
 #[serde(rename_all = "PascalCase")]
 pub struct Volume<Status> {
     pub name: String,
-    pub mountpoint: String,
-    pub created_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mountpoint: Option<PathBuf>,
     pub status: Status,
 }
 
