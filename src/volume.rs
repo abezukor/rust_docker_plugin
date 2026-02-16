@@ -1,5 +1,6 @@
 use anyhow::Result;
 use std::sync::Arc;
+use std::future::Future;
 use axum::extract::State;
 use axum::{Json, Router};
 use axum::http::StatusCode;
@@ -99,20 +100,19 @@ pub struct Volume<Status> {
     pub status: Status,
 }
 
-#[async_trait::async_trait]
 pub trait Driver: Send + Sync + 'static {
     type Opts: Send + Serialize + DeserializeOwned;
     type Status: Serialize + DeserializeOwned;
 
-    async fn create(&self, req: CreateRequest<Self::Opts>) -> Result<()>;
-    async fn list(&self) -> Result<ListResponse<Self::Status>>;
-    async fn get(&self, req: GetRequest) -> Result<GetResponse<Self::Status>>;
-    async fn remove(&self, req: RemoveRequest) -> Result<()>;
-    async fn path(&self, req: PathRequest) -> Result<PathResponse>;
-    async fn mount(&self, req: MountRequest) -> Result<MountResponse>;
-    async fn unmount(&self, req: UnmountRequest) -> Result<()>;
+    fn create(&self, req: CreateRequest<Self::Opts>) -> impl Future<Output = Result<()>> + Send;
+    fn list(&self) -> impl Future<Output = Result<ListResponse<Self::Status>>> + Send;
+    fn get(&self, req: GetRequest) -> impl Future<Output = Result<GetResponse<Self::Status>>> + Send;
+    fn remove(&self, req: RemoveRequest) -> impl Future<Output = Result<()>> + Send;
+    fn path(&self, req: PathRequest) -> impl Future<Output = Result<PathResponse>> + Send;
+    fn mount(&self, req: MountRequest) -> impl Future<Output = Result<MountResponse>> + Send;
+    fn unmount(&self, req: UnmountRequest) -> impl Future<Output = Result<()>> + Send;
 
-    async fn capabilities(&self) -> CapabilitiesResponse;
+    fn capabilities(&self) ->  impl Future<Output = CapabilitiesResponse> + Send;
 }
 
 // Make our own error that wraps `anyhow::Error`.

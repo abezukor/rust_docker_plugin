@@ -12,7 +12,6 @@ use hyperlocal::UnixServerExt;
 
 pub struct Movable {}
 
-#[async_trait::async_trait]
 impl docker_plugin::volume::Driver for Movable {
     type Opts = ();
     type Status = ();
