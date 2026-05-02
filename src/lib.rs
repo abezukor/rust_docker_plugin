@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::ops::Deref;
 use std::sync::Arc;
 
+mod docker_json;
 pub mod volume;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

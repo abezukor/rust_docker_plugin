@@ -1,3 +1,4 @@
+use crate::docker_json::DockerJson;
 use anyhow::Result;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -150,7 +151,7 @@ impl IntoResponse for DriverError {
 
 async fn create<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<CreateRequest<D::Opts>>,
+    req: DockerJson<CreateRequest<D::Opts>>,
 ) -> Result<Json<Empty>, DriverError> {
     d.create(req.0).await?;
     Ok(Json(Empty {}))
@@ -158,7 +159,7 @@ async fn create<D: Driver>(
 
 async fn get<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<GetRequest>,
+    req: DockerJson<GetRequest>,
 ) -> Result<Json<GetResponse<D::Status>>, DriverError> {
     Ok(Json(d.get(req.0).await?))
 }
@@ -169,7 +170,7 @@ async fn list<D: Driver>(d: State<Arc<D>>) -> Result<Json<ListResponse<D::Status
 
 async fn remove<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<RemoveRequest>,
+    req: DockerJson<RemoveRequest>,
 ) -> Result<Json<Empty>, DriverError> {
     d.remove(req.0).await?;
     Ok(Json(Empty {}))
@@ -177,21 +178,21 @@ async fn remove<D: Driver>(
 
 async fn path<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<PathRequest>,
+    req: DockerJson<PathRequest>,
 ) -> Result<Json<PathResponse>, DriverError> {
     Ok(Json(d.path(req.0).await?))
 }
 
 async fn mount<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<MountRequest>,
+    req: DockerJson<MountRequest>,
 ) -> Result<Json<MountResponse>, DriverError> {
     Ok(Json(d.mount(req.0).await?))
 }
 
 async fn unmount<D: Driver>(
     d: State<Arc<D>>,
-    req: Json<UnmountRequest>,
+    req: DockerJson<UnmountRequest>,
 ) -> Result<Json<Empty>, DriverError> {
     d.unmount(req.0).await?;
     Ok(Json(Empty {}))
