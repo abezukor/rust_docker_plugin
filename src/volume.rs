@@ -17,6 +17,7 @@ pub const IMPLEMENTS_VOLUME: &str = "VolumeDriver";
 #[serde(rename_all = "PascalCase")]
 pub struct CreateRequest<Opts> {
     pub name: String,
+    #[serde(rename = "Opts")]
     pub options: Opts,
 }
 
