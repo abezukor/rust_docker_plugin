@@ -13,6 +13,11 @@ use std::sync::Arc;
 
 pub const IMPLEMENTS_VOLUME: &str = "VolumeDriver";
 
+/// Empty success response — serializes to `{}`.
+/// Docker's plugin protocol requires a JSON body on every response.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct Empty {}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct CreateRequest<Opts> {
@@ -146,8 +151,9 @@ impl IntoResponse for DriverError {
 async fn create<D: Driver>(
     d: State<Arc<D>>,
     req: Json<CreateRequest<D::Opts>>,
-) -> Result<(), DriverError> {
-    Ok(d.create(req.0).await?)
+) -> Result<Json<Empty>, DriverError> {
+    d.create(req.0).await?;
+    Ok(Json(Empty {}))
 }
 
 async fn get<D: Driver>(
@@ -161,8 +167,12 @@ async fn list<D: Driver>(d: State<Arc<D>>) -> Result<Json<ListResponse<D::Status
     Ok(Json(d.list().await?))
 }
 
-async fn remove<D: Driver>(d: State<Arc<D>>, req: Json<RemoveRequest>) -> Result<(), DriverError> {
-    Ok(d.remove(req.0).await?)
+async fn remove<D: Driver>(
+    d: State<Arc<D>>,
+    req: Json<RemoveRequest>,
+) -> Result<Json<Empty>, DriverError> {
+    d.remove(req.0).await?;
+    Ok(Json(Empty {}))
 }
 
 async fn path<D: Driver>(
@@ -182,8 +192,9 @@ async fn mount<D: Driver>(
 async fn unmount<D: Driver>(
     d: State<Arc<D>>,
     req: Json<UnmountRequest>,
-) -> Result<(), DriverError> {
-    Ok(d.unmount(req.0).await?)
+) -> Result<Json<Empty>, DriverError> {
+    d.unmount(req.0).await?;
+    Ok(Json(Empty {}))
 }
 
 async fn capabilities<D: Driver>(
