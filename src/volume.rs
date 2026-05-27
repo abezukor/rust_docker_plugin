@@ -141,6 +141,8 @@ where
 // Tell axum how to convert `DriverError` into a response.
 impl IntoResponse for DriverError {
     fn into_response(self) -> Response {
+        #[cfg(feature = "tracing")]
+        tracing::error!(error = ?self.0, "driver returned error");
         (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"Err":format!("Something went wrong: {}", self.0)})),
@@ -149,6 +151,10 @@ impl IntoResponse for DriverError {
     }
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Create", volume = %req.0.name))
+)]
 async fn create<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<CreateRequest<D::Opts>>,
@@ -157,6 +163,10 @@ async fn create<D: Driver>(
     Ok(Json(Empty {}))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Get", volume = %req.0.name))
+)]
 async fn get<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<GetRequest>,
@@ -164,10 +174,18 @@ async fn get<D: Driver>(
     Ok(Json(d.get(req.0).await?))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "List"))
+)]
 async fn list<D: Driver>(d: State<Arc<D>>) -> Result<Json<ListResponse<D::Status>>, DriverError> {
     Ok(Json(d.list().await?))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Remove", volume = %req.0.name))
+)]
 async fn remove<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<RemoveRequest>,
@@ -176,6 +194,10 @@ async fn remove<D: Driver>(
     Ok(Json(Empty {}))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Path", volume = %req.0.name))
+)]
 async fn path<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<PathRequest>,
@@ -183,6 +205,10 @@ async fn path<D: Driver>(
     Ok(Json(d.path(req.0).await?))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Mount", volume = %req.0.name, id = %req.0.id))
+)]
 async fn mount<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<MountRequest>,
@@ -190,6 +216,10 @@ async fn mount<D: Driver>(
     Ok(Json(d.mount(req.0).await?))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Unmount", volume = %req.0.name, id = %req.0.id))
+)]
 async fn unmount<D: Driver>(
     d: State<Arc<D>>,
     req: DockerJson<UnmountRequest>,
@@ -198,6 +228,10 @@ async fn unmount<D: Driver>(
     Ok(Json(Empty {}))
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Capabilities"))
+)]
 async fn capabilities<D: Driver>(
     d: State<Arc<D>>,
 ) -> Result<Json<CapabilitiesResponse>, DriverError> {
