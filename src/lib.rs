@@ -14,6 +14,10 @@ pub struct Manifest {
     implements: Vec<String>,
 }
 
+#[cfg_attr(
+    feature = "tracing",
+    tracing::instrument(skip_all, fields(method = "Activate"))
+)]
 async fn activate(s: State<Arc<Vec<String>>>) -> Json<Manifest> {
     Json(Manifest {
         implements: s.0.deref().clone(),
